@@ -54,22 +54,31 @@ int main(int, char**)
     ImGui_ImplWin32_Init(main_hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
 
-    // Our state
-    bool form1 = true;
-    bool form2 = true;
-    bool form3 = true;
     //bool show_another_window = false;
     bool cr = true, lf = false;
     char in_send_buf[300] = "";
 
     struct Ser_set {
-        uint32_t com;
+        int com;
         uint32_t timeout;
         uint32_t interval;
 
     };
 
-    Ser_set serial_settings;
+    Ser_set serial_settings{1,1,1};
+    const char* bud_items[] = { "110", "300", "600", "4800", "9600", "19200", "115200" };
+    static int current_bud = 4;
+    const char* parity_items[] = { "None", "Even", "Odd" };
+    static int current_parity = 0;
+    const char* bit_size_items[] = { "8", "7", "6" ,"5"};
+    static int current_bit_size = 0;
+    char config_status[20]{"Nothing!"};
+
+    //
+    struct Ser_reci {
+        char message[24000];
+    };
+    Ser_reci serial_receive{};
     // Main loop
     bool done = false;
     while (!done)
@@ -98,27 +107,45 @@ int main(int, char**)
             ImGui::SetNextWindowSize({ 500,100 });
             ImGui::SetNextWindowBgAlpha(1.0f);
             
-            ImGui::Begin("config", &form1, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+            ImGui::Begin("config", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse |
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus);
-            const char* items[] = { "110", "300", "600", "4800", "9600", "19200", "115200" };
-            static const char* current_item =items[4];
+            ImGui::Text("COM:");
             ImGui::SameLine();
-            ImGui::Text("bud:");
-            ImGui::SameLine();
-            ImGui::PushItemWidth(90);
-            if (ImGui::BeginCombo("##", current_item)) // The second parameter is the label previewed before opening the combo.
+            ImGui::PushItemWidth(70);
+            
+            if (ImGui::InputInt("##", &serial_settings.com))
             {
-                for (int n = 0; n < IM_ARRAYSIZE(items); n++)
-                {
-                    bool is_selected = (current_item == items[n]); // You can store your selection however you want, outside or inside your objects
-                    if (ImGui::Selectable(items[n], is_selected))
-                        current_item = items[n];
-                        if (is_selected)
-                            ImGui::SetItemDefaultFocus();   // You may set the initial focus when opening the combo (scrolling + for keyboard navigation support)
-                }
-                ImGui::EndCombo();
+                if (serial_settings.com < 1)
+                    serial_settings.com = 1;
+                else if (serial_settings.com > 100)
+                    serial_settings.com = 100;
             }
+            ImGui::SameLine();
+            ImGui::Text("Bud:");
+            ImGui::SameLine();
+            ImGui::PushItemWidth(80);
+            ImGui::Combo("##1", &current_bud, bud_items, IM_ARRAYSIZE(bud_items));
+
+            ImGui::SameLine();
+            ImGui::Text("Parity:");
+            ImGui::PushItemWidth(60);
+            ImGui::SameLine();
+            ImGui::Combo("##2", &current_parity, parity_items, IM_ARRAYSIZE(parity_items));
+            ImGui::SameLine();
+            ImGui::Text("Bit Size:");
+            ImGui::PushItemWidth(50);
+            ImGui::SameLine();
+            ImGui::Combo("##3", &current_bit_size, bit_size_items, IM_ARRAYSIZE(bit_size_items));
+            
+            if (ImGui::Button(" Connect "))
+            {
+                //try to connect
+                strcpy(config_status, "Try to connect!\0");
+            }
+            
+            ImGui::Text("Status:%s,COM:%d,Bud:%s,Parity:%s,Bit Size:%s",
+                config_status ,serial_settings.com , bud_items[current_bud],parity_items[current_parity],bit_size_items[current_bit_size]);
             ImGui::End();
         }
         // 2.Receive
@@ -127,10 +154,12 @@ int main(int, char**)
             ImGui::SetNextWindowSize({ 500,250 });
             ImGui::SetNextWindowBgAlpha(1.0f);
 
-            ImGui::Begin("Receive", &form2, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+            ImGui::Begin("Receive", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse |
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus);
-            ImGui::Text("Sample text");
+            //ImGui::Text("Sample text");
+            //ImGui::PushItemWidth(500);
+            ImGui::InputTextMultiline("##21", serial_receive.message, IM_ARRAYSIZE(serial_receive.message), {485,215},ImGuiInputTextFlags_::ImGuiInputTextFlags_ReadOnly);
 
             ImGui::End();
         }
@@ -140,21 +169,22 @@ int main(int, char**)
             ImGui::SetNextWindowSize({500,250});
             ImGui::SetNextWindowBgAlpha(1.0f);
 
-            ImGui::Begin("Send",&form3, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+            ImGui::Begin("Send",nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse | 
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus);                          // Create a window called "Hello, world!" and append into it.
 
             ImGui::Text("Write your message:");               // Display some text (you can use a format strings too)
             
             
-            ImGui::InputText("Text :", in_send_buf, IM_ARRAYSIZE(in_send_buf));
+            ImGui::InputText("##31", in_send_buf, IM_ARRAYSIZE(in_send_buf));
             ImGui::SameLine();
             // ameLine(GetWindowWidth() - 30);
             char buf[30];
-            if (ImGui::Button("submit"))                            // Buttons return true when clicked (most widgets return true when edited/activated)
+            if (ImGui::Button(" submit "))                            // Buttons return true when clicked (most widgets return true when edited/activated)
             {
                 buf[0] = 'S';buf[1] = 'e';buf[2] = 'n';
-                buf[3] = 't';buf[4] = '!';
+                buf[3] = 't'; buf[4] = '!'; buf[5] = '\0';
+                strcpy(serial_receive.message, "a\n message\n added\n to\n receive\n area\n!! ");
 
             }
             ImGui::Checkbox("CR", &cr);
@@ -168,14 +198,6 @@ int main(int, char**)
 
             ImGui::End();
         }
-
-            if (!form1 || !form2 || !form3)
-            {
-                form1 = form2 = form3 = false;
-                break;
-            }
-
-
 
         // Rendering
         ImGui::Render();
