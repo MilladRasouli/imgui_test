@@ -19,6 +19,12 @@
     <Filter Include="Source Files\imgui">
       <UniqueIdentifier>{b73d4081-453c-431b-8c86-280c8e7a6d54}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\serial">
+      <UniqueIdentifier>{0661b71b-5754-407d-a383-c38fc6c1a4dd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\serial">
+      <UniqueIdentifier>{da8b6b1e-4388-4847-b55f-644320d5537d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -45,6 +51,15 @@
     <ClInclude Include="imgui\imconfig.h">
       <Filter>Header Files\imgui</Filter>
     </ClInclude>
+    <ClInclude Include="Terminal.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="serial\rs232.h">
+      <Filter>Header Files\serial</Filter>
+    </ClInclude>
+    <ClInclude Include="serial\Serial.hpp">
+      <Filter>Header Files\serial</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="imgui\imgui_widgets.cpp">
@@ -70,6 +85,9 @@
     </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="serial\rs232.c">
+      <Filter>Source Files\serial</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

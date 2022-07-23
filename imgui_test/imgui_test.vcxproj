@@ -24,6 +24,7 @@
     <ProjectGuid>{2039fe91-6d69-493d-a2b9-4ecc6027afae}</ProjectGuid>
     <RootNamespace>imguitest</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Terminal</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -73,24 +74,24 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
     <OutDir />
-    <IncludePath>$(SolutionDir)imgui_test\imgui;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
     <OutDir />
-    <IncludePath>$(SolutionDir)imgui_test\imgui;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>$(SolutionDir)imgui_test\imgui;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
-    <IncludePath>$(SolutionDir)imgui_test\imgui;$(IncludePath)</IncludePath>
-    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)imgui_test\imgui;$(SolutionDir)imgui_test\serial;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -173,6 +174,9 @@
     <ClInclude Include="imgui\imstb_rectpack.h" />
     <ClInclude Include="imgui\imstb_textedit.h" />
     <ClInclude Include="imgui\imstb_truetype.h" />
+    <ClInclude Include="serial\rs232.h" />
+    <ClInclude Include="serial\Serial.hpp" />
+    <ClInclude Include="Terminal.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="imgui\imgui.cpp" />
@@ -183,6 +187,7 @@
     <ClCompile Include="imgui\imgui_tables.cpp" />
     <ClCompile Include="imgui\imgui_widgets.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="serial\rs232.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

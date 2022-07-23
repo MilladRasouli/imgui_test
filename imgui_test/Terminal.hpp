@@ -1,0 +1,132 @@
+#pragma once
+#include <Serial.hpp>
+#include <atomic>
+#include <thread>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+
+class Terminal {
+	using open_cb = bool(void);
+	enum status {
+		opening,
+		closing,
+		sending,
+		send_in_period,
+		receiving
+	};
+	struct settings
+	{
+		int com_{ 0 };
+		int bud{ 9600 };
+		char *mod;
+		Serial::intervals time{};
+		int flow{};
+
+		//options
+		int timeout_peri{0};
+		char* sending_msg;
+	};
+	std::mutex mux_{};
+	open_cb open_cb_;
+	std::atomic<bool> is_sent_{};
+	std::atomic<bool> loop{true};
+	std::atomic<status> status_{status::closing};
+	std::condition_variable hanging_on;
+	std::unique_ptr<Serial> ser;
+	settings set;
+	std::thread th_{};
+public:
+
+	~Terminal() {
+		loop.store(false);
+		th_.join();
+		this->close();
+	}
+	Terminal() {
+		std::thread th{ [this]() {
+			while (loop.load())
+			{
+				std::unique_lock<std::mutex> lck{ mux_ };
+				if (status_ == status::send_in_period) {
+					hanging_on.wait_for(lck, std::chrono::milliseconds(set.timeout_peri), []() {return false; });
+				}
+				else {
+					hanging_on.wait(lck);
+				}
+
+				switch (status_)
+				{
+				case status::closing:
+					if (is_open_.load() == true)
+					{
+						ser->CloseComport();
+						is_open_.store(false);// com port is closed
+					}
+					break;
+				case status::opening:
+					if(is_open_.load()==false)
+						ser.reset(new Serial(set.com_));
+						if (!ser->OpenComport(set.bud, set.mod, set.flow, set.time))
+						{
+							is_open_.store(true);//com port in opened
+						}
+					break;
+				case status::sending:
+					if (is_open_.load() == true)
+					{
+						ser->SendBuf(set.sending_msg, strlen(set.sending_msg));
+						is_sent_ = true;
+					}
+					break;
+				case status::send_in_period:
+					if (is_open_.load() == true)
+					{
+						ser->SendBuf(set.sending_msg, strlen(set.sending_msg));
+						is_sent_ = true;
+					}
+					break;
+				case status::receiving:
+					break;
+				}
+			}
+		}};
+
+		th_.swap(th);
+	}
+	auto open(int com,int bud,char* mod,int flow, Serial::intervals time) -> void {
+		set.com_ = com;
+		set.bud = bud;
+		set.mod = mod;
+		set.time = time;
+		set.flow = flow;
+		status_ = status::opening;
+		hanging_on.notify_one();
+	}
+	auto close() -> void {
+		status_ = status::closing;
+		hanging_on.notify_one();
+	}
+	auto Send(const char* msg) -> void {
+
+		set.sending_msg = (char *)msg; // load msg for sending
+		status_ = status::sending;
+		hanging_on.notify_one();
+	}
+	auto Send_in_period(char* msg) -> void {
+		set.sending_msg = msg; // load msg for 
+		status_ = status::send_in_period;
+		hanging_on.notify_one();
+	}
+	auto is_sent()->bool {
+		return is_sent_.load();
+	}
+	auto is_sent(bool b)->void {
+		is_sent_.store(b);
+	}
+	auto is_open() -> bool {
+		return is_open_.load();
+	}
+
+
+};
