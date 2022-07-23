@@ -7,7 +7,7 @@
 #include <mutex>
 
 class Terminal {
-	using open_cb = bool(void);
+	using bool_cb = void(__stdcall*)(bool);
 	enum status {
 		opening,
 		closing,
@@ -28,8 +28,9 @@ class Terminal {
 		char* sending_msg;
 	};
 	std::mutex mux_{};
-	open_cb open_cb_;
-	std::atomic<bool> is_sent_{};
+	bool_cb open_cb_ = nullptr;
+	bool_cb send_cb_ = nullptr;
+	bool is_open_{};
 	std::atomic<bool> loop{true};
 	std::atomic<status> status_{status::closing};
 	std::condition_variable hanging_on;
@@ -58,32 +59,36 @@ public:
 				switch (status_)
 				{
 				case status::closing:
-					if (is_open_.load() == true)
+					if (is_open_ == true)
 					{
 						ser->CloseComport();
-						is_open_.store(false);// com port is closed
+						is_open_=false;// com port is closed
+						open_cb_(false);
 					}
 					break;
 				case status::opening:
-					if(is_open_.load()==false)
+					if (is_open_ == false)
+					{
 						ser.reset(new Serial(set.com_));
 						if (!ser->OpenComport(set.bud, set.mod, set.flow, set.time))
 						{
-							is_open_.store(true);//com port in opened
+							is_open_ = true;//com port in opened
+							open_cb_(true);
 						}
+					}
 					break;
 				case status::sending:
-					if (is_open_.load() == true)
+					if (is_open_ == true)
 					{
 						ser->SendBuf(set.sending_msg, strlen(set.sending_msg));
-						is_sent_ = true;
+						send_cb_(true);
 					}
 					break;
 				case status::send_in_period:
-					if (is_open_.load() == true)
+					if (is_open_ == true)
 					{
 						ser->SendBuf(set.sending_msg, strlen(set.sending_msg));
-						is_sent_ = true;
+						send_cb_(true);
 					}
 					break;
 				case status::receiving:
@@ -118,15 +123,10 @@ public:
 		status_ = status::send_in_period;
 		hanging_on.notify_one();
 	}
-	auto is_sent()->bool {
-		return is_sent_.load();
+	auto on_send(bool_cb&& cb)->void {
+		send_cb_ = std::move(cb);
 	}
-	auto is_sent(bool b)->void {
-		is_sent_.store(b);
+	auto on_open(bool_cb&& cb) -> void {
+		open_cb_ = std::move(cb);
 	}
-	auto is_open() -> bool {
-		return is_open_.load();
-	}
-
-
 };

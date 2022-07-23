@@ -60,8 +60,6 @@ int main(int, char**)
     ImGui_ImplWin32_Init(main_hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
 
-    std::unique_ptr<Terminal> ser;
-
     //serial configuration 
     const char* bud_items[] = { "110", "300", "600", "4800", "9600", "19200", "115200" };
     const char* parity_items[] = { "None", "Even", "Odd" };
@@ -104,6 +102,14 @@ int main(int, char**)
     serial_sending.timeout = 1000;
     serial_sending.interval = 1000;
 
+    std::unique_ptr<Terminal> ser;
+
+    ser->on_open([&serial_settings.is_open](bool open) {
+
+        });
+    ser->on_send([&se](bool open) {
+
+        });
     // Main loop
     bool done = false;
     while (!done)
@@ -193,14 +199,14 @@ int main(int, char**)
                     serial_settings.interval_timeout = 40;
                 }
             }
-            if (ser->is_open())//check if com is opened by terminal class
-            {
-                serial_settings.is_open = true;
-            }
-            else
-            {
-                serial_settings.is_open = false;
-            }
+            //if (ser->is_open())//check if com is opened by terminal class
+            //{
+            //    serial_settings.is_open = true;
+            //}
+            //else
+            //{
+            //    serial_settings.is_open = false;
+            //}
 
             if (!serial_settings.is_open)
             {
