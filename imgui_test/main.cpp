@@ -8,6 +8,7 @@
 #include "Terminal.hpp"
 #include <memory>
 
+
 static ID3D11Device*            g_pd3dDevice = NULL;
 static ID3D11DeviceContext*     g_pd3dDeviceContext = NULL;
 static IDXGISwapChain*          g_pSwapChain = NULL;
@@ -20,6 +21,35 @@ void CreateRenderTarget();
 void CleanupRenderTarget();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
+/*declear serial variables*/
+struct Ser_set {
+    int com;
+    int current_bud = 4;
+    int current_parity = 0;
+    int current_bit_size = 0;
+    int sending_timeout = 1000; // [0] = receive , [1] = sending
+    int receiving_timeout = 1000; // [0] = receive , [1] = sending
+    int interval_timeout = 40;
+    bool is_open = false;
+    bool is_sent;
+    char config_status[20]{ "CLOSE" };
+
+};
+Ser_set serial_settings{ 1,4 };
+
+auto serial_on_open(bool b)->void {
+    serial_settings.is_open = b;
+    if (b)
+        strcpy(serial_settings.config_status, "Open"); // log                    
+    else
+        strcpy(serial_settings.config_status, "Close"); // log
+
+}
+
+auto serial_on_send(bool b)->void {
+    serial_settings.is_sent = b;
+
+}
 // Main code
 int main(int, char**)
 {
@@ -64,19 +94,6 @@ int main(int, char**)
     const char* bud_items[] = { "110", "300", "600", "4800", "9600", "19200", "115200" };
     const char* parity_items[] = { "None", "Even", "Odd" };
     const char* bit_size_items[] = { "8", "7", "6" ,"5"};
-    struct Ser_set {
-        int com;
-        int current_bud = 4;
-        int current_parity = 0;
-        int current_bit_size = 0;
-        int sending_timeout = 1000; // [0] = receive , [1] = sending
-        int receiving_timeout = 1000; // [0] = receive , [1] = sending
-        int interval_timeout = 40;
-        bool is_open = false;
-        char config_status[20]{ "CLOSE" };
-    };
-
-    Ser_set serial_settings{ 1,4 };
 
     //serial receiving 
     struct Ser_reci {
@@ -96,6 +113,7 @@ int main(int, char**)
         char status_buf[30];
     };
     Ser_sen serial_sending{};
+
     //default paramerters
     serial_sending.cr = false; serial_sending.lf = true;
     serial_sending.is_period = false;
@@ -103,13 +121,8 @@ int main(int, char**)
     serial_sending.interval = 1000;
 
     std::unique_ptr<Terminal> ser;
-
-    ser->on_open([&serial_settings.is_open](bool open) {
-
-        });
-    ser->on_send([&se](bool open) {
-
-        });
+    ser.reset(new Terminal());    
+    
     // Main loop
     bool done = false;
     while (!done)
@@ -199,22 +212,14 @@ int main(int, char**)
                     serial_settings.interval_timeout = 40;
                 }
             }
-            //if (ser->is_open())//check if com is opened by terminal class
-            //{
-            //    serial_settings.is_open = true;
-            //}
-            //else
-            //{
-            //    serial_settings.is_open = false;
-            //}
-
+            //***open and close button***
+            //whenever serial is not open.
             if (!serial_settings.is_open)
             {
                 //try to connect
                 if (ImGui::Button(" Open "))
                 {
-                    //serial_settings.is_open = true;
-
+                    strcpy(serial_settings.config_status, "Try To Open");
                     Serial::intervals time{};
                     time.ReadIntervalTimeout = serial_settings.interval_timeout;
                     time.ReadTotalTimeoutConstant = serial_settings.receiving_timeout;
@@ -224,10 +229,10 @@ int main(int, char**)
                     mod[0] = bit_size_items[serial_settings.current_bit_size][0];
                     mod[1] = parity_items[serial_settings.current_parity][0];
                     mod[2] = '1'; mod[3] = '\0';
-                    ser.reset(new Terminal());
-                    
+
+                    ser->on_open(serial_on_open);
+                    ser->on_send(serial_on_send);
                     ser->open(serial_settings.com,bud, mod,0, time);
-                    strcpy(serial_settings.config_status, "Open"); // log
                 }
             }
             else
@@ -235,9 +240,8 @@ int main(int, char**)
                 //try to disconnect
                 if (ImGui::Button(" Close "))
                 {
-                    //serial_settings.is_open = false;
+                    strcpy(serial_settings.config_status, "Try To close");
                     ser->close();
-                    strcpy(serial_settings.config_status, "Close"); // log
                 }
             }
             ImGui::SameLine();
@@ -308,12 +312,23 @@ int main(int, char**)
                         serial_sending.in_submit_buf->append("\n");
                     }
                     //send to serial
-                    ser->Send(serial_sending.in_submit_buf->c_str());
-                    sprintf(serial_sending.status_buf, "%d/%d Sent!",
-                        IM_ARRAYSIZE(serial_sending.in_send_buf), serial_sending.in_submit_buf->length());
+                    if (serial_sending.is_period == true){
+                        ser->Send_in_period(serial_sending.in_submit_buf->c_str(), serial_sending.interval);
+                    }
+                    else {
+                        ser->Send(serial_sending.in_submit_buf->c_str());
+                    }
+                    //sprintf(serial_sending.status_buf, "%d/%d Sent!",
+                    //    IM_ARRAYSIZE(serial_sending.in_send_buf), serial_sending.in_submit_buf->length());
                     int str_length = strlen(serial_sending.multi_text_buf);
                     strcpy(&serial_sending.multi_text_buf[str_length],serial_sending.in_submit_buf->c_str());
                 }
+            }
+            if (serial_settings.is_sent == true)
+            {
+                serial_settings.is_sent = false;
+                sprintf(serial_sending.status_buf, "%d/%d Sent!",
+                    IM_ARRAYSIZE(serial_sending.in_send_buf), serial_sending.in_submit_buf->length());
             }
             ImGui::Checkbox("CR", &serial_sending.cr);
             ImGui::SameLine();

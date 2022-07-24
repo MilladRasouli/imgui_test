@@ -599,7 +599,7 @@ int RS232_OpenComport2(int comport_number, int baudrate,
   switch(mode[0])
   {
     case '8': strcat(mode_str, " data=8");
-              break;
+              break; 
     case '7': strcat(mode_str, " data=7");
               break;
     case '6': strcat(mode_str, " data=6");
